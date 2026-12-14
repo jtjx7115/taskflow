@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>任务清单 · TaskFlow</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --ink: #1f2440;
+    --muted: #8b90a8;
+    --line: #eceff7;
+    --brand: #5b5bd6;
+    --brand-2: #7c6cf0;
+    --danger: #e2566b;
+    --high: #e2566b;
+    --mid: #f0a936;
+    --low: #34b58a;
+    --shadow: 0 12px 40px rgba(60, 60, 120, .10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #eef0ff 0%, #f7f4ff 50%, #eef7f7 100%);
+    min-height: 100vh;
+    color: var(--ink);
+    display: flex;
+    justify-content: center;
+    padding: 48px 16px;
+  }
+  .app { width: 100%; max-width: 640px; }
+
+  header { margin-bottom: 24px; padding-left: 4px; }
+  header h1 { font-size: 30px; letter-spacing: -.5px; display: flex; align-items: center; gap: 10px; }
+  header h1 .logo {
+    width: 38px; height: 38px; border-radius: 11px;
+    background: linear-gradient(135deg, var(--brand), var(--brand-2));
+    display: grid; place-items: center; color: #fff; font-size: 20px;
+    box-shadow: 0 6px 16px rgba(91, 91, 214, .35);
+  }
+  header p { color: var(--muted); margin-top: 8px; font-size: 14px; }
+
+  .stats { display: flex; gap: 12px; margin: 22px 0; }
+  .stat {
+    flex: 1; background: var(--card); border-radius: 14px; padding: 16px 18px;
+    box-shadow: var(--shadow); border: 1px solid var(--line);
+  }
+  .stat .num { font-size: 26px; font-weight: 700; }
+  .stat .label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .stat:nth-child(1) .num { color: var(--brand); }
+  .stat:nth-child(2) .num { color: var(--mid); }
+  .stat:nth-child(3) .num { color: var(--low); }
+
+  .composer {
+    background: var(--card); border-radius: 16px; padding: 14px;
+    box-shadow: var(--shadow); border: 1px solid var(--line);
+    display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap;
+  }
+  .composer input[type=text] {
+    flex: 1 1 240px; border: none; outline: none; font-size: 15px;
+    padding: 10px 12px; color: var(--ink); background: transparent;
+  }
+  .composer input[type=text]::placeholder { color: #b9bdcf; }
+  .composer select {
+    border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px;
+    font-size: 13px; color: var(--ink); background: #fafbff; outline: none; cursor: pointer;
+  }
+  .composer button {
+    border: none; border-radius: 9px; padding: 10px 20px; cursor: pointer;
+    background: linear-gradient(135deg, var(--brand), var(--brand-2));
+    color: #fff; font-weight: 600; font-size: 14px;
+    box-shadow: 0 6px 14px rgba(91, 91, 214, .3); transition: transform .1s ease;
+  }
+  .composer button:active { transform: scale(.96); }
+
+  .toolbar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+  .filter {
+    border: 1px solid var(--line); background: var(--card); color: var(--muted);
+    padding: 7px 16px; border-radius: 20px; cursor: pointer; font-size: 13px; transition: all .15s;
+  }
+  .filter.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .clear { margin-left: auto; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px; }
+  .clear:hover { color: var(--danger); }
+
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .task {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px 16px; display: flex; align-items: center; gap: 14px;
+    box-shadow: 0 4px 16px rgba(60, 60, 120, .05); transition: opacity .2s, transform .2s;
+  }
+  .task.done { opacity: .6; }
+  .task.done .title { text-decoration: line-through; color: var(--muted); }
+  .check {
+    width: 22px; height: 22px; border-radius: 50%; border: 2px solid #cfd3e6;
+    flex: none; cursor: pointer; display: grid; place-items: center; color: #fff;
+    transition: all .15s; font-size: 13px;
+  }
+  .task.done .check { background: var(--low); border-color: var(--low); }
+  .body { flex: 1; min-width: 0; }
+  .title { font-size: 15px; word-break: break-word; }
+  .meta { display: flex; gap: 8px; margin-top: 6px; align-items: center; }
+  .tag { font-size: 11px; padding: 2px 9px; border-radius: 20px; font-weight: 600; }
+  .tag.high { background: #fdecef; color: var(--high); }
+  .tag.mid { background: #fdf3e2; color: var(--mid); }
+  .tag.low { background: #e6f7f1; color: var(--low); }
+  .date { font-size: 11px; color: #b9bdcf; }
+  .del {
+    border: none; background: none; color: #c4c8d8; cursor: pointer;
+    font-size: 18px; line-height: 1; padding: 4px; transition: color .15s;
+  }
+  .del:hover { color: var(--danger); }
+  .empty { text-align: center; color: var(--muted); padding: 48px 0; font-size: 14px; }
+  .empty .big { font-size: 40px; margin-bottom: 10px; }
+
+  footer { text-align: center; color: #adb2c8; font-size: 12px; margin-top: 32px; }
+  @media (max-width: 480px) {
+    header h1 { font-size: 24px; }
+    .stat .num { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1><span class="logo">✓</span> 任务清单</h1>
+    <p>专注当下，一件一件把它做好。</p>
+  </header>
+
+  <section class="stats">
+    <div class="stat"><div class="num" id="statTotal">0</div><div class="label">全部任务</div></div>
+    <div class="stat"><div class="num" id="statActive">0</div><div class="label">进行中</div></div>
+    <div class="stat"><div class="num" id="statDone">0</div><div class="label">已完成</div></div>
+  </section>
+
+  <form class="composer" id="composer">
+    <input type="text" id="input" placeholder="添加一个新任务，按回车确认…" autocomplete="off" maxlength="120" />
+    <select id="priority">
+      <option value="high">🔴 高优先级</option>
+      <option value="mid" selected>🟡 中优先级</option>
+      <option value="low">🟢 低优先级</option>
+    </select>
+    <button type="submit">添加</button>
+  </form>
+
+  <div class="toolbar">
+    <button class="filter active" data-filter="all">全部</button>
+    <button class="filter" data-filter="active">进行中</button>
+    <button class="filter" data-filter="done">已完成</button>
+    <button class="clear" id="clearDone">清除已完成</button>
+  </div>
+
+  <div class="list" id="list"></div>
+
+  <footer>数据仅保存在你的浏览器中 · TaskFlow</footer>
+</div>
+
+<script>
+  const KEY = 'taskflow.tasks.v1';
+  const priorityLabel = { high: '高', mid: '中', low: '低' };
+  let tasks = load();
+  let currentFilter = 'all';
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || []; }
+    catch (e) { return []; }
+  }
+  function save() { localStorage.setItem(KEY, JSON.stringify(tasks)); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  function fmtDate(ts) {
+    const d = new Date(ts);
+    return `${d.getMonth() + 1}月${d.getDate()}日`;
+  }
+
+  function addTask(title, priority) {
+    tasks.unshift({ id: uid(), title, priority, done: false, createdAt: Date.now() });
+    save(); render();
+  }
+
+  function render() {
+    const list = document.getElementById('list');
+    const shown = tasks.filter(t =>
+      currentFilter === 'all' ? true :
+      currentFilter === 'active' ? !t.done : t.done
+    );
+
+    document.getElementById('statTotal').textContent = tasks.length;
+    document.getElementById('statActive').textContent = tasks.filter(t => !t.done).length;
+    document.getElementById('statDone').textContent = tasks.filter(t => t.done).length;
+
+    if (shown.length === 0) {
+      list.innerHTML = `<div class="empty"><div class="big">🗂️</div>这里空空如也，添加一个任务开始吧</div>`;
+      return;
+    }
+
+    list.innerHTML = '';
+    shown.forEach(t => {
+      const el = document.createElement('div');
+      el.className = 'task' + (t.done ? ' done' : '');
+      el.innerHTML = `
+        <div class="check" title="切换完成状态">${t.done ? '✓' : ''}</div>
+        <div class="body">
+          <div class="title"></div>
+          <div class="meta">
+            <span class="tag ${t.priority}">${priorityLabel[t.priority]}优先级</span>
+            <span class="date">${fmtDate(t.createdAt)}</span>
+          </div>
+        </div>
+        <button class="del" title="删除">×</button>`;
+      el.querySelector('.title').textContent = t.title;
+      el.querySelector('.check').addEventListener('click', () => {
+        t.done = !t.done; save(); render();
+      });
+      el.querySelector('.del').addEventListener('click', () => {
+        tasks = tasks.filter(x => x.id !== t.id); save(); render();
+      });
+      list.appendChild(el);
+    });
+  }
+
+  document.getElementById('composer').addEventListener('submit', e => {
+    e.preventDefault();
+    const input = document.getElementById('input');
+    const title = input.value.trim();
+    if (!title) return;
+    addTask(title, document.getElementById('priority').value);
+    input.value = '';
+    input.focus();
+  });
+
+  document.querySelectorAll('.filter').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.filter;
+      render();
+    });
+  });
+
+  document.getElementById('clearDone').addEventListener('click', () => {
+    if (!tasks.some(t => t.done)) return;
+    if (confirm('确定清除所有已完成的任务吗？')) {
+      tasks = tasks.filter(t => !t.done); save(); render();
+    }
+  });
+
+  render();
+</script>
+</body>
+</html>
